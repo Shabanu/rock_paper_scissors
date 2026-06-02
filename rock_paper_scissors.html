@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock Paper Scissors</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%234299e1'/%3E%3Ctext x='50' y='60' font-size='50' text-anchor='middle' dominant-baseline='middle' fill='white'%3E✊%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="static.rock_paper_scissors/rock_paper_scissors.css">
+</head>
+<body>
+    <h1 class="main-title">Rock Paper Scissors</h1>
+    <div class="container">
+        <div id="setup-section" class="setup-section">
+            <h2>Welcome to Rock Paper Scissors!</h2>
+            <label for="player-name-input">Enter your name:</label>
+            <input id="player-name-input" type="text" placeholder="Your name" value="Player">
+            <button type="button" class="start-btn" onclick="startGame()">Start Game</button>
+        </div>
+
+        <div id="game-ui" class="hidden">
+            <div class="game-area">
+                <div class="hands-display">
+                    <div class="hand-container player">
+                        <span id="player-hand" class="hand-emoji">✊</span>
+                        <p id="player-label" class="hand-label">Player</p>
+                    </div>
+                    <div class="vs-text">VS</div>
+                    <div class="hand-container computer">
+                        <span id="computer-hand" class="hand-emoji">✊</span>
+                        <p class="hand-label">Computer</p>
+                    </div>
+                </div>
+
+                <div id="result-section" class="result-section hidden">
+                    <p id="result-message" class="result-message"></p>
+                </div>
+
+                <div id="choice-section" class="choice-section">
+                    <p class="choice-prompt">Select your choice:</p>
+                    <div class="choice-buttons">
+                        <button type="button" class="hand-btn rock" onclick="playRound('rock')" aria-label="Rock">
+                            ✊
+                        </button>
+                        <button type="button" class="hand-btn paper" onclick="playRound('paper')" aria-label="Paper">
+                            ✋
+                        </button>
+                        <button type="button" class="hand-btn scissors" onclick="playRound('scissors')" aria-label="Scissors">
+                            ✌️
+                        </button>
+                    </div>
+                </div>
+
+                <div id="stats-section" class="stats-section">
+                    <div class="stat">
+                        <span class="stat-label">WIN:</span>
+                        <span id="win-count" class="stat-value">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">LOST:</span>
+                        <span id="lost-count" class="stat-value">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">TIES:</span>
+                        <span id="ties-count" class="stat-value">0</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="play-again-btn" type="button" class="play-again-btn hidden" onclick="playAgain()">
+                        Play Again
+                    </button>
+                    <button type="button" class="reset-btn" onclick="resetScoreboard()">
+                        Reset Scoreboard 🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <audio id="klik-sound" src="static.rock_paper_scissors/universfield-computer-mouse-click.mp3"></audio>
+        <audio id="win-sound" src="static.rock_paper_scissors/win.mp3"></audio>
+        <audio id="lose-sound" src="static.rock_paper_scissors/lose.mp3"></audio>
+        <audio id="tie-sound" src="static.rock_paper_scissors/tie.mp3"></audio>
+    </div>
+
+<script>
+const CHOICES = {
+    rock: '✊',
+    paper: '✋',
+    scissors: '✌️'
+};
+
+let playerName = 'Player';
+let stats = {
+    wins: 0,
+    losses: 0,
+    ties: 0
+};
+
+window.onload = function() {
+    loadPlayerName();
+    loadStats();
+    showSetupOrGame();
+};
+
+function showSetupOrGame() {
+    const setupSection = document.getElementById('setup-section');
+    const gameUI = document.getElementById('game-ui');
+    if (localStorage.getItem('playerName')) {
+        setupSection.classList.add('hidden');
+        gameUI.classList.remove('hidden');
+        updateStatsDisplay();
+    } else {
+        setupSection.classList.remove('hidden');
+        gameUI.classList.add('hidden');
+    }
+}
+
+function startGame() {
+    const nameInput = document.getElementById('player-name-input').value.trim();
+    if (nameInput) {
+        playerName = nameInput;
+        localStorage.setItem('playerName', playerName);
+        document.getElementById('player-label').innerText = playerName;
+        document.getElementById('setup-section').classList.add('hidden');
+        document.getElementById('game-ui').classList.remove('hidden');
+    } else {
+        alert('Please enter your name!');
+    }
+}
+
+function loadPlayerName() {
+    const saved = localStorage.getItem('playerName');
+    if (saved) {
+        playerName = saved;
+        document.getElementById('player-label').innerText = playerName;
+    }
+}
+
+function loadStats() {
+    const saved = localStorage.getItem('rps_stats');
+    if (saved) {
+        stats = JSON.parse(saved);
+    }
+}
+
+function saveStats() {
+    localStorage.setItem('rps_stats', JSON.stringify(stats));
+}
+
+function updateStatsDisplay() {
+    document.getElementById('win-count').innerText = stats.wins;
+    document.getElementById('lost-count').innerText = stats.losses;
+    document.getElementById('ties-count').innerText = stats.ties;
+}
+
+function resetScoreboard() {
+    if (confirm('Are you sure you want to reset all scores?')) {
+        stats = { wins: 0, losses: 0, ties: 0 };
+        localStorage.removeItem('rps_stats');
+        updateStatsDisplay();
+    }
+}
+
+function playSound(soundId) {
+    const sound = document.getElementById(soundId);
+    sound.currentTime = 0;
+    sound.play();
+}
+
+function getComputerChoice() {
+    const choices = Object.keys(CHOICES);
+    return choices[Math.floor(Math.random() * choices.length)];
+}
+
+function determineWinner(player, computer) {
+    if (player === computer) return 'tie';
+    if (
+        (player === 'rock' && computer === 'scissors') ||
+        (player === 'paper' && computer === 'rock') ||
+        (player === 'scissors' && computer === 'paper')
+    ) {
+        return 'win';
+    }
+    return 'loss';
+}
+
+function playRound(playerChoice) {
+    playSound('klik-sound');
+    
+    // Hide choice buttons and show hands shaking
+    document.getElementById('choice-section').classList.add('hidden');
+    document.getElementById('result-section').classList.add('hidden');
+    document.getElementById('play-again-btn').classList.add('hidden');
+    
+    const playerHand = document.getElementById('player-hand');
+    const computerHand = document.getElementById('computer-hand');
+    
+    playerHand.classList.add('shakePlayer');
+    computerHand.classList.add('shakeComputer');
+    
+    setTimeout(() => {
+        const computerChoice = getComputerChoice();
+        const result = determineWinner(playerChoice, computerChoice);
+        
+        playerHand.classList.remove('shakePlayer');
+        computerHand.classList.remove('shakeComputer');
+        
+        playerHand.innerText = CHOICES[playerChoice];
+        computerHand.innerText = CHOICES[computerChoice];
+        
+        displayResult(result);
+        updateStats(result);
+        updateStatsDisplay();
+        saveStats();
+    }, 800);
+}
+
+function displayResult(result) {
+    const resultMsg = document.getElementById('result-message');
+    const resultSection = document.getElementById('result-section');
+    
+    if (result === 'win') {
+        resultMsg.innerText = 'Congratulations, you win! 🎉';
+        playSound('win-sound');
+    } else if (result === 'loss') {
+        resultMsg.innerText = 'Sorry, you lost...';
+        playSound('lose-sound');
+    } else {
+        resultMsg.innerText = "That's a tie! 🪢";
+        playSound('tie-sound');
+    }
+    
+    resultSection.classList.remove('hidden');
+    document.getElementById('play-again-btn').classList.remove('hidden');
+}
+
+function updateStats(result) {
+    if (result === 'win') {
+        stats.wins++;
+    } else if (result === 'loss') {
+        stats.losses++;
+    } else {
+        stats.ties++;
+    }
+}
+
+function playAgain() {
+    playSound('klik-sound');
+    document.getElementById('player-hand').innerText = CHOICES['rock'];
+    document.getElementById('computer-hand').innerText = CHOICES['rock'];
+    document.getElementById('result-section').classList.add('hidden');
+    document.getElementById('play-again-btn').classList.add('hidden');
+    document.getElementById('choice-section').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
+
